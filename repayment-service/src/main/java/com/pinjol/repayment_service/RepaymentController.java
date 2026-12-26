@@ -1,6 +1,5 @@
 package com.pinjol.repayment_service;
 
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -26,12 +25,10 @@ public class RepaymentController {
     }
 
     // POST /repayments/{loanId}/pay : bayar satu cicilan
-    // parameter date hanya untuk mencoba denda saat belajar
+    // tanggal bayar selalu dari jam server, klien tidak bisa mengaturnya
     @PostMapping("/{loanId}/pay")
-    public Installment pay(@PathVariable("loanId") Long loanId,
-                           @RequestParam(name = "date", required = false)
-                           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        // kalau date kosong, pakai hari ini
-        return service.pay(loanId, date == null ? LocalDate.now() : date);
+    public Installment pay(@PathVariable("loanId") Long loanId) {
+        // minta service membayar dengan tanggal hari ini
+        return service.pay(loanId, LocalDate.now());
     }
 }
