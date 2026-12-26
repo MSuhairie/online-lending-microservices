@@ -1,6 +1,7 @@
 package com.pinjol.loan_service;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -18,8 +19,10 @@ class LoanServiceTest {
     private final LoanRepository repository = mock(LoanRepository.class);
     // pemanggil user-service tiruan
     private final UserClient userClient = mock(UserClient.class);
+    // penerbit kejadian tiruan
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     // service asli yang diuji, diberi benda tiruan di atas
-    private final LoanService service = new LoanService(repository, userClient);
+    private final LoanService service = new LoanService(repository, userClient, events);
 
     // hitungan yang hasilnya bulat
     @Test

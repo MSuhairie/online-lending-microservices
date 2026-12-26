@@ -1,6 +1,7 @@
 package com.pinjol.loan_service;
 
 import jakarta.validation.constraints.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,10 +39,14 @@ public class LoanService {
 
     private final UserClient userClient;
 
-    // Spring otomatis memasukkan repository dan userClient lewat constructor ini
-    public LoanService(LoanRepository repository, UserClient userClient) {
+    // untuk memberi tahu bagian lain bahwa ada pinjaman disetujui
+    private final ApplicationEventPublisher events;
+
+    // Spring otomatis memasukkan repository, userClient, dan events lewat constructor ini
+    public LoanService(LoanRepository repository, UserClient userClient, ApplicationEventPublisher events) {
         this.repository = repository;
         this.userClient = userClient;
+        this.events = events;
     }
 
     // Menghitung cicilan tanpa menyimpan ke database
@@ -87,6 +92,13 @@ public class LoanService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
         // simpan perubahan status (UPDATE)
-        return repository.save(loan);
+        Loan saved = repository.save(loan);
+        // hanya pinjaman APPROVED yang perlu dicairkan
+        if ("APPROVED".equals(status)) {
+            // umumkan kejadian; dikirim ke Kafka setelah database tersimpan
+            events.publishEvent(new LoanApproved(saved.getId(), saved.getUserId(), saved.getAmount()));
+        }
+        // kembalikan data terbaru
+        return saved;
     }
 }
