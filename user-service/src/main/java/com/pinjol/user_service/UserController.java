@@ -2,6 +2,9 @@ package com.pinjol.user_service;
 
 import com.pinjol.user_service.UserService.RegisterRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,7 +37,13 @@ public class UserController {
 
     // GET /users/{id} : detail satu nasabah
     @GetMapping("/{id}")
-    public AppUser get(@PathVariable("id") Long id) {
+    public AppUser get(@PathVariable("id") Long id, Authentication auth) {
+        // cek apakah yang login adalah admin
+        boolean admin = auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        // nasabah hanya boleh melihat datanya sendiri
+        if (!admin && !auth.getName().equals(String.valueOf(id))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bukan data Anda");
+        }
         // minta service mencari berdasarkan id
         return service.get(id);
     }

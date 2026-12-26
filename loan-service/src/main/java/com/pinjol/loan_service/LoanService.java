@@ -80,6 +80,12 @@ public class LoanService {
     }
 
     // Menyetujui atau menolak pinjaman; 404 jika tidak ada, 409 jika sudah diproses
+    // mengambil pinjaman milik satu nasabah
+    public List<Loan> listByUser(Long userId) {
+        // SELECT berdasarkan userId
+        return repository.findByUserId(userId);
+    }
+
     @Transactional
     public Loan changeStatus(Long id, String status) {
         // cari pinjaman berdasarkan id, kalau tidak ada kirim 404

@@ -8,6 +8,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -48,8 +50,8 @@ public class UserClient {
                 .failureRateThreshold(50)
                 // tunggu 10 detik sebelum mencoba lagi
                 .waitDurationInOpenState(Duration.ofSeconds(10))
-                // 404 bukan kegagalan service, jadi tidak dihitung
-                .ignoreExceptions(HttpClientErrorException.NotFound.class)
+                // jawaban 4xx bukan kegagalan service, jadi tidak dihitung
+                .ignoreExceptions(HttpClientErrorException.class)
                 .build();
         // buat circuit breaker bernama userService
         this.breaker = CircuitBreaker.of("userService", config);
@@ -57,13 +59,22 @@ public class UserClient {
 
     // memastikan nasabah ada sebelum pinjaman diterima
     public void checkUserExists(Long userId) {
+        // ambil token milik orang yang sedang mengajukan pinjaman
+        var auth = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        String token = auth.getToken().getTokenValue();
         try {
             // panggilan dijalankan di dalam pengawasan circuit breaker
             breaker.executeRunnable(() ->
-                    restClient.get().uri("/users/{id}", userId).retrieve().toBodilessEntity());
+                    restClient.get().uri("/users/{id}", userId)
+                            // teruskan token ke user-service
+                            .headers(h -> h.setBearerAuth(token))
+                            .retrieve().toBodilessEntity());
         } catch (HttpClientErrorException.NotFound e) {
             // user-service menjawab 404
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nasabah tidak ditemukan");
+        } catch (HttpClientErrorException e) {
+            // user-service menolak token atau akses
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Akses ditolak user-service");
         } catch (CallNotPermittedException e) {
             // sekring terbuka: langsung tolak tanpa memanggil user-service
             log.warn("Circuit breaker {}: panggilan tidak diteruskan", breaker.getState());

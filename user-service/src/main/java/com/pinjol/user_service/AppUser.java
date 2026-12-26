@@ -18,18 +18,24 @@ public class AppUser {
     private String nik;
     // nomor HP
     private String phone;
+    // password yang sudah diacak (hash), bukan password asli
+    private String passwordHash;
 
     // constructor kosong, wajib untuk JPA
     protected AppUser() {
     }
 
     // dipakai saat mendaftarkan nasabah baru
-    public AppUser(String name, String nik, String phone) {
+    public AppUser(String name, String nik, String phone, String passwordHash) {
         // isi data nasabah dari parameter
         this.name = name;
         this.nik = nik;
         this.phone = phone;
+        this.passwordHash = passwordHash;
     }
+
+    // sengaja tidak diawali "get" supaya tidak ikut tampil di JSON
+    public String passwordHash() { return passwordHash; }
 
     // getter: untuk membaca data, juga dipakai saat diubah menjadi JSON
     public Long getId() { return id; }

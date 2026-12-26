@@ -31,7 +31,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // approve dan reject hanya untuk ADMIN
                         .requestMatchers(HttpMethod.PUT, "/loans/*/approve", "/loans/*/reject").hasRole("ADMIN")
-                        // endpoint lain tetap terbuka
+                        // mengajukan dan melihat pinjaman wajib login
+                        .requestMatchers(HttpMethod.POST, "/loans").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/loans").authenticated()
+                        // endpoint lain (misalnya simulasi) tetap terbuka
                         .anyRequest().permitAll())
                 // baca token dari header Authorization: Bearer
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter())));
