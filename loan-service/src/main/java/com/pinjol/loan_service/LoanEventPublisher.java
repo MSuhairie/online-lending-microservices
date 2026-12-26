@@ -24,8 +24,9 @@ public class LoanEventPublisher {
     // dijalankan hanya setelah perubahan di database berhasil disimpan
     @TransactionalEventListener
     public void onApproved(LoanApproved event) {
-        // isi pesan: id pinjaman, id nasabah, nominal
-        String message = event.loanId() + "," + event.userId() + "," + event.amount().toPlainString();
+        // isi pesan: id pinjaman, id nasabah, nominal, tenor, cicilan per bulan
+        String message = event.loanId() + "," + event.userId() + "," + event.amount().toPlainString()
+                + "," + event.tenor() + "," + event.monthlyInstallment().toPlainString();
         // kirim ke topic loan-approved, dengan id pinjaman sebagai kunci
         kafka.send("loan-approved", String.valueOf(event.loanId()), message)
                 // catat hasil pengiriman

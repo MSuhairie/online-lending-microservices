@@ -96,7 +96,8 @@ public class LoanService {
         // hanya pinjaman APPROVED yang perlu dicairkan
         if ("APPROVED".equals(status)) {
             // umumkan kejadian; dikirim ke Kafka setelah database tersimpan
-            events.publishEvent(new LoanApproved(saved.getId(), saved.getUserId(), saved.getAmount()));
+            events.publishEvent(new LoanApproved(saved.getId(), saved.getUserId(), saved.getAmount(),
+                    saved.getTenor(), saved.getMonthlyInstallment()));
         }
         // kembalikan data terbaru
         return saved;
