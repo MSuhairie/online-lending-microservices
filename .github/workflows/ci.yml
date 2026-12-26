@@ -1,0 +1,47 @@
+# nama workflow yang tampil di tab Actions
+name: CI
+
+# dijalankan setiap push dan pull request ke branch main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# workflow ini hanya perlu membaca kode
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # komputer Linux sementara milik GitHub
+    runs-on: ubuntu-latest
+    strategy:
+      # satu service gagal tidak menghentikan yang lain
+      fail-fast: false
+      matrix:
+        include:
+          # service yang punya unit test
+          - service: loan-service
+            command: mvn -B test -Dtest=LoanServiceTest
+          - service: repayment-service
+            command: mvn -B test -Dtest=RepaymentServiceTest
+          # service lain cukup dicek bisa dibangun
+          - service: user-service
+            command: mvn -B package -DskipTests
+          - service: api-gateway
+            command: mvn -B package -DskipTests
+          - service: disbursement-service
+            command: mvn -B package -DskipTests
+    steps:
+      # ambil kode dari repository
+      - uses: actions/checkout@v7
+      # pasang JDK 25 dan simpan cache Maven agar lebih cepat
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # jalankan perintah di folder service
+      - run: ${{ matrix.command }}
+        working-directory: ${{ matrix.service }}
