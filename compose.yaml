@@ -1,25 +1,79 @@
+# pengaturan database yang dipakai bersama
+x-db: &db
+  SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD belum dimuat}
+
 services:
-  postgres:
-    image: postgres:18
-    environment:
-      POSTGRES_USER: pinjol
-      POSTGRES_PASSWORD: pinjol123
-      POSTGRES_DB: loan_db
-    ports:
-      - "5433:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql
-
-  redis:
-    image: redis:8
-    ports:
-      - "6379:6379"
-
-  # server Kafka untuk pesan antar service
+  # server pesan
   kafka:
     image: apache/kafka:4.1.0
     ports:
+      # untuk akses dari Windows
       - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # pintu untuk container (19092), Windows (9092), dan internal (9093)
+      KAFKA_LISTENERS: PLAINTEXT://:19092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # cukup 1 salinan karena hanya ada 1 server
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
 
-volumes:
-  pgdata:
+  # satu-satunya pintu masuk dari luar
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "9000:9000"
+    environment:
+      # di dalam Docker, service dipanggil dengan namanya
+      LOAN_URI: http://loan-service:8080
+      USER_URI: http://user-service:8081
+      REPAYMENT_URI: http://repayment-service:8082
+
+  loan-service:
+    build: ./loan-service
+    environment:
+      <<: *db
+      # host.docker.internal = PostgreSQL di Windows
+      SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/loan_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      USER_SERVICE_URL: http://user-service:8081
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum dimuat}
+    depends_on:
+      - kafka
+    # nyalakan lagi jika gagal
+    restart: on-failure
+
+  user-service:
+    build: ./user-service
+    environment:
+      <<: *db
+      SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/user_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum dimuat}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD belum dimuat}
+    restart: on-failure
+
+  repayment-service:
+    build: ./repayment-service
+    environment:
+      <<: *db
+      SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/repayment_db
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum dimuat}
+    depends_on:
+      - kafka
+    restart: on-failure
+
+  disbursement-service:
+    build: ./disbursement-service
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    depends_on:
+      - kafka
+    restart: on-failure
