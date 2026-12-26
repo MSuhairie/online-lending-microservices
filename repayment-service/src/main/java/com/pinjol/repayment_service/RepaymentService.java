@@ -27,7 +27,7 @@ public class RepaymentService {
 
     // membuat jadwal cicilan setelah pinjaman disetujui
     @Transactional
-    public void createSchedule(Long loanId, int tenor, BigDecimal monthly) {
+    public void createSchedule(Long loanId, Long userId, int tenor, BigDecimal monthly) {
         // pesan yang sama bisa datang dua kali, jangan buat jadwal ganda
         if (repository.existsByLoanId(loanId)) {
             return;
@@ -37,7 +37,7 @@ public class RepaymentService {
         // buat satu cicilan untuk setiap bulan
         for (int no = 1; no <= tenor; no++) {
             // jatuh tempo = hari ini + sekian bulan
-            repository.save(new Installment(loanId, no, start.plusMonths(no), monthly));
+            repository.save(new Installment(loanId, userId, no, start.plusMonths(no), monthly));
         }
     }
 

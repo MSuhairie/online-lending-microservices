@@ -25,7 +25,7 @@ class RepaymentServiceTest {
     // membayar satu cicilan 1.236.667 pada tanggal tertentu
     private Installment payOn(LocalDate date) {
         // cicilan contoh untuk pinjaman 10
-        var item = new Installment(10L, 1, due, new BigDecimal("1236667"));
+        var item = new Installment(10L, 3L, 1, due, new BigDecimal("1236667"));
         // repository mengembalikan cicilan tersebut sebagai tagihan berikutnya
         when(repository.findFirstByLoanIdAndPaidDateIsNullOrderByInstallmentNo(10L)).thenReturn(Optional.of(item));
         // save mengembalikan objek yang disimpan
@@ -70,7 +70,7 @@ class RepaymentServiceTest {
     @Test
     void jadwalSesuaiTenor() {
         // buat jadwal 6 bulan
-        service.createSchedule(10L, 6, new BigDecimal("1236667"));
+        service.createSchedule(10L, 3L, 6, new BigDecimal("1236667"));
         // harus ada 6 kali simpan
         verify(repository, times(6)).save(any());
     }
@@ -81,7 +81,7 @@ class RepaymentServiceTest {
         // jadwal pinjaman 10 sudah ada
         when(repository.existsByLoanId(10L)).thenReturn(true);
         // coba buat lagi
-        service.createSchedule(10L, 6, new BigDecimal("1236667"));
+        service.createSchedule(10L, 3L, 6, new BigDecimal("1236667"));
         // tidak boleh ada yang disimpan
         verify(repository, never()).save(any());
     }

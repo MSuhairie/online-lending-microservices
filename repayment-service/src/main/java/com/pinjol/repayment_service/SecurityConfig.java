@@ -3,6 +3,7 @@ package com.pinjol.repayment_service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -28,7 +29,9 @@ public class SecurityConfig {
                 // server tidak menyimpan sesi login
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // semua urusan cicilan hanya untuk ADMIN
+                        // lihat jadwal: wajib login, pemiliknya dicek di controller
+                        .requestMatchers(HttpMethod.GET, "/repayments/*").authenticated()
+                        // selain itu (termasuk membayar) hanya ADMIN
                         .requestMatchers("/repayments/**").hasRole("ADMIN")
                         // lainnya (misalnya halaman error) tetap terbuka
                         .anyRequest().permitAll())

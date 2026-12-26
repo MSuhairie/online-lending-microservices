@@ -18,6 +18,8 @@ public class Installment {
     private Long version;
     // id pinjaman di loan-service
     private Long loanId;
+    // id nasabah pemilik cicilan
+    private Long userId;
     // cicilan ke berapa
     private int installmentNo;
     // tanggal jatuh tempo
@@ -34,9 +36,10 @@ public class Installment {
     }
 
     // membuat cicilan baru yang belum dibayar
-    public Installment(Long loanId, int installmentNo, LocalDate dueDate, BigDecimal amount) {
+    public Installment(Long loanId, Long userId, int installmentNo, LocalDate dueDate, BigDecimal amount) {
         // isi data cicilan dari parameter
         this.loanId = loanId;
+        this.userId = userId;
         this.installmentNo = installmentNo;
         this.dueDate = dueDate;
         this.amount = amount;
@@ -55,6 +58,7 @@ public class Installment {
     // getter: untuk membaca data dan diubah menjadi JSON
     public Long getId() { return id; }
     public Long getLoanId() { return loanId; }
+    public Long getUserId() { return userId; }
     public int getInstallmentNo() { return installmentNo; }
     public LocalDate getDueDate() { return dueDate; }
     public BigDecimal getAmount() { return amount; }

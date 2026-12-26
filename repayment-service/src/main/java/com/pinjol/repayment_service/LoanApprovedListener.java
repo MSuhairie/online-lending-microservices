@@ -33,10 +33,12 @@ public class LoanApprovedListener {
         }
         // ubah teks menjadi angka
         Long loanId = Long.valueOf(data[0]);
+        // pinjaman lama bisa tidak punya pemilik
+        Long userId = "null".equals(data[1]) ? null : Long.valueOf(data[1]);
         int tenor = Integer.parseInt(data[3]);
         BigDecimal monthly = new BigDecimal(data[4]);
         // buat jadwal cicilan
-        service.createSchedule(loanId, tenor, monthly);
+        service.createSchedule(loanId, userId, tenor, monthly);
         // catat di terminal
         log.info("Jadwal {} cicilan untuk pinjaman #{}", tenor, loanId);
     }
