@@ -1,7 +1,6 @@
 package com.pinjol.loan_service;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -19,10 +18,10 @@ class LoanServiceTest {
     private final LoanRepository repository = mock(LoanRepository.class);
     // pemanggil user-service tiruan
     private final UserClient userClient = mock(UserClient.class);
-    // penerbit kejadian tiruan
-    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    // tabel outbox tiruan
+    private final OutboxRepository outbox = mock(OutboxRepository.class);
     // service asli yang diuji, diberi benda tiruan di atas
-    private final LoanService service = new LoanService(repository, userClient, events);
+    private final LoanService service = new LoanService(repository, userClient, outbox);
 
     // hitungan yang hasilnya bulat
     @Test
@@ -79,5 +78,35 @@ class LoanServiceTest {
         assertThatThrownBy(() -> service.changeStatus(99L, "APPROVED"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("404");
+    }
+
+    // menyiapkan satu pinjaman PENDING di repository tiruan
+    private void pinjamanPending() {
+        // pinjaman contoh
+        var loan = new Loan(1L, new BigDecimal("6000000"), 6, new BigDecimal("1060000"));
+        // dicari dengan id 1 akan ketemu
+        when(repository.findById(1L)).thenReturn(Optional.of(loan));
+        // save mengembalikan objek yang sama
+        when(repository.save(loan)).thenReturn(loan);
+    }
+
+    // approve harus menaruh pesan di outbox
+    @Test
+    void approveMenyimpanPesanOutbox() {
+        pinjamanPending();
+        // setujui pinjaman
+        service.changeStatus(1L, "APPROVED");
+        // tepat satu pesan disimpan
+        verify(outbox).save(any());
+    }
+
+    // reject tidak menghasilkan pesan
+    @Test
+    void rejectTanpaPesanOutbox() {
+        pinjamanPending();
+        // tolak pinjaman
+        service.changeStatus(1L, "REJECTED");
+        // tidak ada pesan yang disimpan
+        verify(outbox, never()).save(any());
     }
 }

@@ -1,7 +1,6 @@
 package com.pinjol.loan_service;
 
 import jakarta.validation.constraints.*;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,14 +38,14 @@ public class LoanService {
 
     private final UserClient userClient;
 
-    // untuk memberi tahu bagian lain bahwa ada pinjaman disetujui
-    private final ApplicationEventPublisher events;
+    // tempat menyimpan pesan yang menunggu dikirim ke Kafka
+    private final OutboxRepository outbox;
 
-    // Spring otomatis memasukkan repository, userClient, dan events lewat constructor ini
-    public LoanService(LoanRepository repository, UserClient userClient, ApplicationEventPublisher events) {
+    // Spring otomatis memasukkan repository, userClient, dan outbox lewat constructor ini
+    public LoanService(LoanRepository repository, UserClient userClient, OutboxRepository outbox) {
         this.repository = repository;
         this.userClient = userClient;
-        this.events = events;
+        this.outbox = outbox;
     }
 
     // Menghitung cicilan tanpa menyimpan ke database
@@ -101,9 +100,11 @@ public class LoanService {
         Loan saved = repository.save(loan);
         // hanya pinjaman APPROVED yang perlu dicairkan
         if ("APPROVED".equals(status)) {
-            // umumkan kejadian; dikirim ke Kafka setelah database tersimpan
-            events.publishEvent(new LoanApproved(saved.getId(), saved.getUserId(), saved.getAmount(),
-                    saved.getTenor(), saved.getMonthlyInstallment()));
+            // isi pesan: loanId,userId,amount,tenor,cicilan
+            String message = saved.getId() + "," + saved.getUserId() + "," + saved.getAmount().toPlainString()
+                    + "," + saved.getTenor() + "," + saved.getMonthlyInstallment().toPlainString();
+            // simpan pesan di transaksi yang sama dengan status, belum dikirim ke Kafka
+            outbox.save(new OutboxMessage("loan-approved", String.valueOf(saved.getId()), message));
         }
         // kembalikan data terbaru
         return saved;
